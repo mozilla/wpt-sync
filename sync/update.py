@@ -7,7 +7,7 @@ from . import upstream
 from .commit import WptCommit
 from .env import Environment
 from .landing import LandableStatus
-from .load import get_bug_sync, get_pr_sync
+from .load import get_pr_sync
 from .lock import SyncLock
 from .gitutils import update_repositories
 from .errors import AbortError
@@ -252,9 +252,9 @@ def update_pr(
 
 
 def update_bug(git_gecko: Repo, git_wpt: Repo, bug: int) -> None:
-    syncs = get_bug_sync(git_gecko, git_wpt, bug)
+    syncs = upstream.UpstreamSync.for_bug(git_gecko, git_wpt, bug, statuses=None, flat=False)
     if not syncs:
-        raise ValueError("No sync for bug %s" % bug)
+        raise ValueError(f"No upstream sync for bug {bug}")
 
     for status in upstream.UpstreamSync.statuses:
         syncs_for_status = syncs.get(status)
@@ -263,11 +263,8 @@ def update_bug(git_gecko: Repo, git_wpt: Repo, bug: int) -> None:
         with SyncLock("upstream", None) as lock:
             assert isinstance(lock, SyncLock)
             for sync in syncs_for_status:
-                if isinstance(sync, upstream.UpstreamSync):
-                    with sync.as_mut(lock):
-                        upstream.update_sync(git_gecko, git_wpt, sync)
-                else:
-                    logger.warning("Can't update sync %s" % sync)
+                with sync.as_mut(lock):
+                    upstream.update_sync(git_gecko, git_wpt, sync)
 
 
 def update_from_github(
