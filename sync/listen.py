@@ -267,7 +267,11 @@ class TryTaskFilter(Filter):
     name = "try-task"
 
     def accept(self, body: MsgBody) -> bool:
-        return not is_decision_task(body, self.config["lando"]["user_email_for_try"])
+        # The try queues also receive the decision task of every try push,
+        # so only accept tasks from the try pushes that we created.
+        user_email = self.config["lando"]["user_email_for_try"]
+        tags = body.get("task", {}).get("tags", {})
+        return tags.get("createdForUser") == user_email and not is_decision_task(body, user_email)
 
 
 def is_decision_task(body: MsgBody, user_email: str) -> bool:
