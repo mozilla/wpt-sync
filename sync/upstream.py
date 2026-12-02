@@ -1078,16 +1078,20 @@ def gecko_push(
             lock, git_gecko, git_wpt, create_endpoints, update_syncs, raise_on_error=raise_on_error
         )
 
-        landable_syncs = {
-            item
-            for item in UpstreamSync.load_by_status(git_gecko, git_wpt, "open")
-            if item.error is None
-        }
-        if TYPE_CHECKING:
-            landable = cast(Set[UpstreamSync], landable_syncs)
-        else:
-            landable = landable_syncs
-        landed_syncs = try_land_syncs(lock, landable)
+        landed_syncs: set[UpstreamSync] = set()
+        # Gecko commits only become landed when central moves, so other pushes
+        # can't make any open sync landable.
+        if repository_name == "mozilla-central":
+            landable_syncs = {
+                item
+                for item in UpstreamSync.load_by_status(git_gecko, git_wpt, "open")
+                if item.error is None
+            }
+            if TYPE_CHECKING:
+                landable = cast(Set[UpstreamSync], landable_syncs)
+            else:
+                landable = landable_syncs
+            landed_syncs = try_land_syncs(lock, landable)
 
         # TODO
         if not git_gecko.is_ancestor(rev, last_sync_point.commit.commit):
