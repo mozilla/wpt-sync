@@ -214,7 +214,19 @@ class Filter(metaclass=abc.ABCMeta):
 
 class GitHubFilter(Filter):
     name = "github"
-    event_filters = {item: lambda x: True for item in handlers.GitHubHandler.dispatch_event.keys()}
+    event_filters: dict[str, Callable[[MsgBody], bool]] = {
+        item: lambda x: True for item in handlers.GitHubHandler.dispatch_event.keys()
+    }
+    # Other PR actions (labels, assignees, reviewers, edits, ...) don't affect a sync
+    event_filters["pull_request"] = lambda x: (
+        x["payload"]["action"]
+        in (
+            "opened",
+            "closed",
+            "reopened",
+            "synchronize",
+        )
+    )
     event_filters["check_run"] = lambda x: x["payload"]["action"] == "completed"
     event_filters["push"] = lambda x: x["payload"]["ref"] == "refs/heads/master"
 
