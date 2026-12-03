@@ -1118,7 +1118,11 @@ def new_wpt_pr(
 @entry_point("downstream")
 @mut("try_push", "sync")
 def try_push_complete(
-    git_gecko: Repo, git_wpt: Repo, try_push: TryPush, sync: DownstreamSync
+    git_gecko: Repo,
+    git_wpt: Repo,
+    try_push: TryPush,
+    sync: DownstreamSync,
+    tasks: trypush.TryPushTasks | None = None,
 ) -> None:
     if not try_push.taskgroup_id:
         logger.error("No taskgroup id set for try push")
@@ -1130,7 +1134,8 @@ def try_push_complete(
     if try_push.status != "complete":
         # Ensure we don't have some old set of tasks
 
-        tasks = try_push.tasks()
+        if tasks is None:
+            tasks = try_push.tasks()
         if tasks is None:
             logger.warning("Didn't get any try push tasks")
             return

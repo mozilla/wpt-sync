@@ -16,7 +16,7 @@ from .repos import cinnabar
 from .settings import Config
 
 from git.repo.base import Repo
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 env = Environment()
 
@@ -313,7 +313,7 @@ class TryTaskHandler(Handler):
         # usually takes 24hr
         tasks = try_push.tasks()
         if tasks is not None and tasks.complete(allow_unscheduled=True):
-            taskgroup_complete(git_gecko, git_wpt, taskgroup_id, try_push)
+            taskgroup_complete(git_gecko, git_wpt, taskgroup_id, try_push, tasks)
 
 
 class TaskGroupHandler(Handler):
@@ -330,7 +330,11 @@ class TaskGroupHandler(Handler):
 
 
 def taskgroup_complete(
-    git_gecko: Repo, git_wpt: Repo, taskgroup_id: str, try_push: trypush.TryPush
+    git_gecko: Repo,
+    git_wpt: Repo,
+    taskgroup_id: str,
+    try_push: trypush.TryPush,
+    tasks: Optional[trypush.TryPushTasks] = None,
 ) -> None:
     sync = try_push.sync(git_gecko, git_wpt)
     if not sync:
@@ -358,9 +362,9 @@ def taskgroup_complete(
             if sync:
                 logger.info("Updating try push for sync %r" % sync)
             if isinstance(sync, downstream.DownstreamSync):
-                downstream.try_push_complete(git_gecko, git_wpt, try_push, sync)
+                downstream.try_push_complete(git_gecko, git_wpt, try_push, sync, tasks=tasks)
             elif isinstance(sync, landing.LandingSync):
-                landing.try_push_complete(git_gecko, git_wpt, try_push, sync)
+                landing.try_push_complete(git_gecko, git_wpt, try_push, sync, tasks=tasks)
 
 
 class LandingHandler(Handler):
