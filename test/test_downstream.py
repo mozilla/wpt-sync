@@ -202,6 +202,50 @@ def test_handle_pr_without_prior_sync(
     assert isinstance(sync, downstream.DownstreamSync)
 
 
+def test_handle_pr_opened_already_merged(
+    env,
+    git_gecko,
+    git_wpt,
+    git_wpt_upstream,
+    pull_request,
+    hg_gecko_try,
+    mock_wpt,
+    mock_mach,
+):
+    mock_wpt.set_data("tests-affected", "")
+
+    pr = pull_request([(b"Test commit", {"README": b"Example change\n"})], "Test PR")
+
+    # The PR is already merged by the time we handle the "opened" action.
+    pr["merged"] = True
+    pr["state"] = "closed"
+    pr["merged_by"] = {"login": "test_user"}
+    pr["base"]["sha"] = git_wpt_upstream.head.commit.hexsha
+
+    def pr_event(action):
+        return {"action": action, "number": pr["number"], "pull_request": pr}
+
+    with (
+        patch("sync.tree.is_open", Mock(return_value=True)),
+        patch("sync.trypush.Mach", mock_mach),
+        patch.object(trypush.TryCommit, "read_try_rev", autospec=True) as mock_read,
+        patch.object(env.bz, "get_status", Mock(return_value=("RESOLVED", "FIXED"))),
+    ):
+        mock_read.return_value = "0000000000000000"
+
+        handlers.handle_pr(git_gecko, git_wpt, pr_event("opened"))
+
+        sync = load.get_pr_sync(git_gecko, git_wpt, pr["number"])
+        assert isinstance(sync, downstream.DownstreamSync)
+        assert len(sync.try_pushes()) == 1
+
+        handlers.handle_pr(git_gecko, git_wpt, pr_event("closed"))
+
+    # The "closed" action doesn't push to try again.
+    sync = load.get_pr_sync(git_gecko, git_wpt, pr["number"])
+    assert len(sync.try_pushes()) == 1
+
+
 def test_revert_pr(
     env,
     git_gecko,
@@ -523,6 +567,52 @@ def test_next_try_push_infra_fail_try_rebase_failed(
                     try_push["stability"] = False
 
                 assert sync.next_action == downstream.DownstreamAction.manual_fix
+
+
+def test_next_try_push_in_progress(
+    env,
+    git_gecko,
+    git_wpt,
+    pull_request,
+    pull_request_commit,
+    set_pr_status,
+    MockTryCls,
+    mock_wpt,
+    mock_mach,
+):
+    mock_wpt.set_data("tests-affected", "")
+
+    pr = pull_request([(b"Test commit", {"README": b"Example change\n"})], "Test PR")
+    downstream.new_wpt_pr(git_gecko, git_wpt, pr)
+
+    with patch("sync.tree.is_open", Mock(return_value=True)), patch("sync.trypush.Mach", mock_mach):
+        sync = set_pr_status(pr.number, "success")
+        env.gh_wpt.get_pull(sync.pr).merged = True
+
+        with SyncLock.for_process(sync.process_name) as lock:
+            with sync.as_mut(lock):
+                sync.data["affected-tests"] = {}
+
+                try_push = sync.next_try_push(try_cls=MockTryCls)
+                assert try_push is not None
+                assert try_push.status == "open"
+
+                # Without the try push in progress, the error would make us rebase.
+                sync.error = "Test error"
+                assert sync.next_action == downstream.DownstreamAction.try_rebase
+                with patch.object(downstream.DownstreamSync, "try_rebase") as mock_rebase:
+                    assert sync.next_try_push(try_cls=MockTryCls) is None
+                mock_rebase.assert_not_called()
+                sync.error = None
+
+                # New commits make the try push in progress outdated, so we push again.
+                pull_request_commit(
+                    pr.number, [(b"Second commit", {"README": b"Example change 2\n"})]
+                )
+                downstream.update_repositories(git_gecko, git_wpt)
+                new_try_push = sync.next_try_push(try_cls=MockTryCls)
+                assert new_try_push is not None
+                assert new_try_push.process_name != try_push.process_name
 
 
 def test_try_push_rebases_old_mach(

@@ -387,6 +387,13 @@ class DownstreamSync(SyncProcess):
             return None
 
         self.update_commits()
+
+        # Wait for the try push in progress for the current commits to finish.
+        latest_try_push = self.latest_valid_try_push
+        if latest_try_push is not None and latest_try_push.status == "open":
+            logger.info(f"Try push {latest_try_push.treeherder_url} is still in progress")
+            return None
+
         # Ensure affected tests is up to date
         self.affected_tests()
 
@@ -1253,7 +1260,11 @@ def update_pr(
                 # We are storing the wpt base as a reference
                 sync.data["wpt-base"] = base_sha
                 sync.next_try_push()
-            elif action == "reopened" or action == "open":
+            elif action == "opened":
+                # The PR might already be merged by the time we handle this action,
+                # in which case this will push to try.
+                sync.next_try_push()
+            elif action == "reopened":
                 sync.status = "open"
                 sync.pr_status = "open"
                 sync.next_try_push()
