@@ -1253,7 +1253,11 @@ def update_pr(
                 # We are storing the wpt base as a reference
                 sync.data["wpt-base"] = base_sha
                 sync.next_try_push()
-            elif action == "reopened" or action == "open":
+            elif action == "opened":
+                # The PR might already be merged by the time we handle this action,
+                # in which case this will push to try.
+                sync.next_try_push()
+            elif action == "reopened":
                 sync.status = "open"
                 sync.pr_status = "open"
                 sync.next_try_push()

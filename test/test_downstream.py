@@ -202,6 +202,50 @@ def test_handle_pr_without_prior_sync(
     assert isinstance(sync, downstream.DownstreamSync)
 
 
+def test_handle_pr_opened_already_merged(
+    env,
+    git_gecko,
+    git_wpt,
+    git_wpt_upstream,
+    pull_request,
+    hg_gecko_try,
+    mock_wpt,
+    mock_mach,
+):
+    mock_wpt.set_data("tests-affected", "")
+
+    pr = pull_request([(b"Test commit", {"README": b"Example change\n"})], "Test PR")
+
+    # The PR is already merged by the time we handle the "opened" action.
+    pr["merged"] = True
+    pr["state"] = "closed"
+    pr["merged_by"] = {"login": "test_user"}
+    pr["base"]["sha"] = git_wpt_upstream.head.commit.hexsha
+
+    def pr_event(action):
+        return {"action": action, "number": pr["number"], "pull_request": pr}
+
+    with (
+        patch("sync.tree.is_open", Mock(return_value=True)),
+        patch("sync.trypush.Mach", mock_mach),
+        patch.object(trypush.TryCommit, "read_try_rev", autospec=True) as mock_read,
+        patch.object(env.bz, "get_status", Mock(return_value=("RESOLVED", "FIXED"))),
+    ):
+        mock_read.return_value = "0000000000000000"
+
+        handlers.handle_pr(git_gecko, git_wpt, pr_event("opened"))
+
+        sync = load.get_pr_sync(git_gecko, git_wpt, pr["number"])
+        assert isinstance(sync, downstream.DownstreamSync)
+        assert len(sync.try_pushes()) == 1
+
+        handlers.handle_pr(git_gecko, git_wpt, pr_event("closed"))
+
+    # The "closed" action doesn't push to try again.
+    sync = load.get_pr_sync(git_gecko, git_wpt, pr["number"])
+    assert len(sync.try_pushes()) == 1
+
+
 def test_revert_pr(
     env,
     git_gecko,
