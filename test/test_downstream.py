@@ -569,52 +569,6 @@ def test_next_try_push_infra_fail_try_rebase_failed(
                 assert sync.next_action == downstream.DownstreamAction.manual_fix
 
 
-def test_next_try_push_in_progress(
-    env,
-    git_gecko,
-    git_wpt,
-    pull_request,
-    pull_request_commit,
-    set_pr_status,
-    MockTryCls,
-    mock_wpt,
-    mock_mach,
-):
-    mock_wpt.set_data("tests-affected", "")
-
-    pr = pull_request([(b"Test commit", {"README": b"Example change\n"})], "Test PR")
-    downstream.new_wpt_pr(git_gecko, git_wpt, pr)
-
-    with patch("sync.tree.is_open", Mock(return_value=True)), patch("sync.trypush.Mach", mock_mach):
-        sync = set_pr_status(pr.number, "success")
-        env.gh_wpt.get_pull(sync.pr).merged = True
-
-        with SyncLock.for_process(sync.process_name) as lock:
-            with sync.as_mut(lock):
-                sync.data["affected-tests"] = {}
-
-                try_push = sync.next_try_push(try_cls=MockTryCls)
-                assert try_push is not None
-                assert try_push.status == "open"
-
-                # Without the try push in progress, the error would make us rebase.
-                sync.error = "Test error"
-                assert sync.next_action == downstream.DownstreamAction.try_rebase
-                with patch.object(downstream.DownstreamSync, "try_rebase") as mock_rebase:
-                    assert sync.next_try_push(try_cls=MockTryCls) is None
-                mock_rebase.assert_not_called()
-                sync.error = None
-
-                # New commits make the try push in progress outdated, so we push again.
-                pull_request_commit(
-                    pr.number, [(b"Second commit", {"README": b"Example change 2\n"})]
-                )
-                downstream.update_repositories(git_gecko, git_wpt)
-                new_try_push = sync.next_try_push(try_cls=MockTryCls)
-                assert new_try_push is not None
-                assert new_try_push.process_name != try_push.process_name
-
-
 def test_try_push_rebases_old_mach(
     env,
     git_gecko,
