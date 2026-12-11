@@ -102,9 +102,9 @@ class GitHub:
         assert self._repo is not None
         return self._repo
 
-    def get_pull(self, id: int) -> PullRequest:
+    def get_pull(self, id: int, force_update: bool = False) -> PullRequest:
         id = int(id)
-        if id not in self.pr_cache:
+        if id not in self.pr_cache or force_update:
             pr = self.repo.get_pull(id)
             if pr is None:
                 raise ValueError("No pull request with id %s" % id)
@@ -438,6 +438,11 @@ class AttrDict(dict):
         else:
             raise AttributeError(name)
 
+    @property
+    def raw_data(self) -> "AttrDict":
+        # Mimic the raw_data property of PyGithub objects.
+        return self
+
 
 class MockGitHub(GitHub):
     def __init__(self) -> None:
@@ -455,7 +460,7 @@ class MockGitHub(GitHub):
     def repo(self) -> Repository:
         raise NotImplementedError
 
-    def get_pull(self, id: int) -> Any:
+    def get_pull(self, id: int, force_update: bool = False) -> Any:
         self._log("Getting PR %s" % id)
         return self.prs.get(int(id))
 

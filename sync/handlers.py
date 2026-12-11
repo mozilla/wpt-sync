@@ -33,7 +33,12 @@ class Handler:
 
 def handle_pr(git_gecko: Repo, git_wpt: Repo, event: Dict[str, Any]) -> None:
     pr_id = event["number"]
-    env.gh_wpt.load_pull(event["pull_request"])
+    if event["action"] == "closed":
+        pr_data = event["pull_request"]
+        env.gh_wpt.load_pull(pr_data)
+    else:
+        # The PR might have been merged already, so request PR data from GitHub.
+        pr_data = env.gh_wpt.get_pull(pr_id, force_update=True).raw_data
 
     sync = get_pr_sync(git_gecko, git_wpt, pr_id)
     repo_update = event.get("_wptsync", {}).get("repo_update", True)
@@ -43,7 +48,7 @@ def handle_pr(git_gecko: Repo, git_wpt: Repo, event: Dict[str, Any]) -> None:
         # set up state for.
         # Create a new sync here irrespective of the event type
         # because we might have missed some events.
-        downstream.new_wpt_pr(git_gecko, git_wpt, event["pull_request"], repo_update=repo_update)
+        downstream.new_wpt_pr(git_gecko, git_wpt, pr_data, repo_update=repo_update)
         sync = get_pr_sync(git_gecko, git_wpt, pr_id)
 
     if sync:
@@ -54,10 +59,8 @@ def handle_pr(git_gecko: Repo, git_wpt: Repo, event: Dict[str, Any]) -> None:
         else:
             return
 
-        merge_sha = (
-            event["pull_request"]["merge_commit_sha"] if event["pull_request"]["merged"] else None
-        )
-        merged_by = event["pull_request"]["merged_by"]["login"] if merge_sha else None
+        merge_sha = pr_data["merge_commit_sha"] if pr_data["merged"] else None
+        merged_by = pr_data["merged_by"]["login"] if merge_sha else None
         with SyncLock.for_process(sync.process_name) as lock:
             assert isinstance(lock, SyncLock)
             with sync.as_mut(lock):
@@ -67,7 +70,7 @@ def handle_pr(git_gecko: Repo, git_wpt: Repo, event: Dict[str, Any]) -> None:
                     sync,
                     event["action"],
                     merge_sha,
-                    event["pull_request"]["base"]["sha"],
+                    pr_data["base"]["sha"],
                     merged_by,
                 )
 
