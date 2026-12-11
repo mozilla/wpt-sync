@@ -222,8 +222,8 @@ def test_handle_pr_opened_already_merged(
     pr["merged_by"] = {"login": "test_user"}
     pr["base"]["sha"] = git_wpt_upstream.head.commit.hexsha
 
-    def pr_event(action):
-        return {"action": action, "number": pr["number"], "pull_request": pr}
+    def pr_event(action, pr_data=pr):
+        return {"action": action, "number": pr["number"], "pull_request": pr_data}
 
     with (
         patch("sync.tree.is_open", Mock(return_value=True)),
@@ -233,7 +233,9 @@ def test_handle_pr_opened_already_merged(
     ):
         mock_read.return_value = "0000000000000000"
 
-        handlers.handle_pr(git_gecko, git_wpt, pr_event("opened"))
+        # The event payload is a snapshot from when the PR was opened.
+        stale_pr_data = {**pr, "merged": False, "state": "open", "merged_by": None}
+        handlers.handle_pr(git_gecko, git_wpt, pr_event("opened", stale_pr_data))
 
         sync = load.get_pr_sync(git_gecko, git_wpt, pr["number"])
         assert isinstance(sync, downstream.DownstreamSync)
