@@ -1458,7 +1458,8 @@ def push_to_gecko(
         )
         return
 
-    update_repositories(git_gecko, git_wpt)
+    # Pushing only rebases onto the gecko integration branch, so wpt isn't needed
+    update_repositories(git_gecko, None)
     push(sync)
 
 
