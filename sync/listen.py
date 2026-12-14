@@ -224,7 +224,6 @@ class GitHubFilter(Filter):
             "opened",
             "closed",
             "reopened",
-            "synchronize",
         )
     )
     event_filters["check_run"] = lambda x: x["payload"]["action"] == "completed"
