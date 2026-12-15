@@ -1378,15 +1378,15 @@ wheels = [
 
 [[package]]
 name = "pytest-env"
-version = "1.9.0"
+version = "1.10.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pytest" },
     { name = "python-dotenv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2b/5f/43354bad22eb548a002d9abcf578615946398f5a4d0b78ad92622737faf3/pytest_env-1.9.0.tar.gz", hash = "sha256:bac832a14b567ea025be79bd982c64785156b2475a5e416b7f6f561576a6d2e7", size = 67091, upload-time = "2026-12-04T17:31:54.133Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2d/55/e6c509f6f358965ef0db3a1b6e2962baf1f54bacc9590128fcc353843f0a/pytest_env-1.10.1.tar.gz", hash = "sha256:40aedf0171a528da25394d6142813d3457cea57967126904e27716cd3d64c641", size = 69307, upload-time = "2026-12-11T17:45:28.957Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c1/d8/37245e20cc69a9457d51c5e7e9e37a2bcefcfc5acc331ba9544bafb1b800/pytest_env-1.9.0-py3-none-any.whl", hash = "sha256:f2796e8ec046074b90d97114246f511a3b70bd1611685f7d08d657eaa14b4669", size = 66620, upload-time = "2026-12-04T17:31:52.917Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/70/b8ae1bce27d0289ea560826fb54ffaa898370624d3dd64d9b973fc68bb7d/pytest_env-1.10.1-py3-none-any.whl", hash = "sha256:fe1579569cc4d3c7f3745e001ac3cf48209ec82d3e06bb6d204a46f8d68243f2", size = 67226, upload-time = "2026-12-11T17:45:27.791Z" },
 ]
 
 [[package]]
@@ -1777,7 +1777,7 @@ requires-dist = [
     { name = "pygithub", specifier = "==2.11.0" },
     { name = "pytest", marker = "extra == 'test'", specifier = "==9.2.0" },
     { name = "pytest-cov", marker = "extra == 'test'", specifier = "==7.1.0" },
-    { name = "pytest-env", marker = "extra == 'test'", specifier = "==1.9.0" },
+    { name = "pytest-env", marker = "extra == 'test'", specifier = "==1.10.1" },
     { name = "pyyaml", specifier = "==6.0.4" },
     { name = "requests", specifier = "==2.34.2" },
     { name = "requests-mock", marker = "extra == 'test'", specifier = "==1.12.1" },
