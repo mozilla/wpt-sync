@@ -1573,7 +1573,7 @@ wheels = [
 
 [[package]]
 name = "taskcluster"
-version = "118.0.1"
+version = "120.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1584,9 +1584,9 @@ dependencies = [
     { name = "slugid" },
     { name = "taskcluster-urls" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4d/ec/49572449ae2070a829351a629bc6f19b308677becf44e0a3c7b6add2d9ab/taskcluster-118.0.1.tar.gz", hash = "sha256:ea0ad5b93d2dac7e18e37da987a3fca5f17248049d02f26d24b10050f8725842", size = 292329, upload-time = "2026-12-07T18:02:02.672Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bd/3f/4a84272225e0ade05afca8c16041cd9ebd79396663009840fa009d072bce/taskcluster-120.0.0.tar.gz", hash = "sha256:85552e5eecda082afc23c806bd17556cf72d7e10e2373ae52d75fb28581c38d6", size = 292919, upload-time = "2026-12-17T21:16:49.765Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/45/30/63fd1091b8a75d835882cfbb933d7ae398436fc3f2fae47946b2c3c404e5/taskcluster-118.0.1-py3-none-any.whl", hash = "sha256:a5dde5a6de3a4dbe7aa48f8ea5613cb6849fa41edbbbe8dd523a3cd473ded678", size = 152605, upload-time = "2026-12-07T18:02:01.465Z" },
+    { url = "https://files.pythonhosted.org/packages/58/7d/11e955514a05f1b3ffc3f13dbe7dbf97092e20b1e60b54db9d6d028efcee/taskcluster-120.0.0-py3-none-any.whl", hash = "sha256:7328aeaee6fa9d348b39ca7c861c09cfe2eeee8d75e195048e3493c432a2c111", size = 152629, upload-time = "2026-12-17T21:16:48.262Z" },
 ]
 
 [[package]]
@@ -1784,7 +1784,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'test'", specifier = "==0.15.21" },
     { name = "setuptools", specifier = "==82.0.1" },
     { name = "slugid", specifier = "==2.0.0" },
-    { name = "taskcluster", specifier = "==118.0.1" },
+    { name = "taskcluster", specifier = "==120.0.0" },
     { name = "types-filelock", marker = "extra == 'test'", specifier = "==3.2.7" },
     { name = "types-pyyaml", marker = "extra == 'test'", specifier = "==6.0.12.20250516" },
     { name = "types-requests", marker = "extra == 'test'", specifier = "==2.33.0.20261030" },
