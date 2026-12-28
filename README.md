@@ -22,7 +22,7 @@ We're _somewhat_ following [mozilla-services' Dockerflow](https://github.com/moz
 If you are on macOS and have brew installed you can do
 
 ```
-brew cask install docker
+brew install --cask docker-desktop
 ```
 
 ### Prerequisites
